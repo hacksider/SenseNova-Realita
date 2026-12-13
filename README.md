@@ -120,7 +120,7 @@ The figure shows how SenseNova-Realita generates video and audio one chunk at a 
 
 ### 🚀 Quick Start
 
-#### Windows · One RTX 5090 (32 GB) · Runtime 1.1.0
+#### Windows · One RTX 5090 (32 GB) · Runtime 1.2.0
 
 Double-click [`run.bat`](run.bat) to generate a short clip with sound. It uses [`examples/local.json`](examples/local.json) and saves a new MP4 under `results/<date>-<time>/` each run. Drop your own JSON manifest onto the batch file to use different inputs. Use the [manifest format below](#-input-manifest) and keep media paths relative to the JSON file.
 
@@ -136,6 +136,20 @@ The Windows runtime streams the [LightX2V FP8 weights](https://huggingface.co/li
 | `.\run.bat "C:\clips\my input.json"` | Run a custom manifest. |
 
 Edit [`configs/windows.yaml`](configs/windows.yaml) to change the default manifest or output location. The Linux instructions below use a separate environment and checkpoint.
+
+##### Speak through a portrait
+
+Double-click [`stream-voice.bat`](stream-voice.bat) for the bundled portrait, or drag your portrait onto it. The launcher prepares the model with the microphone off. When **Ready** appears, press **Enter** and speak when you see **Speak now**. The default take lasts three seconds. The microphone closes automatically. Press **Ctrl+C** to cancel.
+
+Realita consumes the microphone stream in chunks and saves your voice with the generated video in `results/<date>-<time>/voice.mp4`. Audio stays on this PC. The single-GPU renderer takes minutes to produce a short clip, so expect delayed output. Start with a short take.
+
+| PowerShell command | Purpose |
+|---|---|
+| `.\stream-voice.bat --check` | Check the default input, GPU and portrait without recording. |
+| `.\stream-voice.bat --list-devices` | List the available microphones and their indices. |
+| `.\stream-voice.bat --device 1 --seconds 5 "C:\clips\portrait.jpg"` | Choose an input index, duration (1–60 whole seconds) and portrait. |
+
+If Windows blocks capture, enable microphone access for desktop apps. Try a Windows WASAPI input from the device list if the default input does not support 32 kHz.
 
 #### 🛠️ Linux installation
 
@@ -346,7 +360,7 @@ If you use SenseNova-Realita in your research, please cite this software release
   author = {{OpenSenseNova}},
   title  = {{SenseNova-Realita}},
   year   = {2026},
-  note   = {Version 1.1.0},
+  note   = {Version 1.2.0},
   url    = {https://github.com/OpenSenseNova/SenseNova-Realita}
 }
 ```

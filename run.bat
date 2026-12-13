@@ -26,7 +26,7 @@ if not exist "%PY%" (
 )
 echo Checking CUDA 13.2 dependencies...
 uv pip install --python "%PY%" -r requirements-windows.txt || goto :failed
-if /i not "%~1"=="--pytorch" (
+if /i not "%~1"=="--pytorch" if /i not "%~2"=="--pytorch" (
     uv pip install --python "%PY%" tensorrt-cu13==11.5.0.63
     if errorlevel 1 echo TensorRT installation failed. PyTorch attention is available.
 )

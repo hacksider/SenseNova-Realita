@@ -118,7 +118,19 @@ def main():
     parser = argparse.ArgumentParser(
         description="Run SenseNova-Realita on one NVIDIA GPU"
     )
-    parser.add_argument("manifest", nargs="?", type=Path, help="input JSON file")
+    parser.add_argument(
+        "source", nargs="?", type=Path, help="input JSON or portrait for --voice"
+    )
+    parser.add_argument(
+        "--voice", action="store_true", help="stream microphone audio into RefA2V"
+    )
+    parser.add_argument("--device", type=int, help="microphone index")
+    parser.add_argument(
+        "--list-devices", action="store_true", help="list microphone indices"
+    )
+    parser.add_argument(
+        "--seconds", type=int, default=3, help="microphone duration in seconds (1-60)"
+    )
     parser.add_argument(
         "--check",
         action="store_true",
@@ -129,15 +141,35 @@ def main():
     )
     args = parser.parse_args()
     config = InferenceConfig.load("configs/windows.yaml")
-    if args.manifest:
-        config.input.manifests = [args.manifest]
+    if args.list_devices:
+        from sensenova_realita.voice import list_inputs
+
+        list_inputs()
+        return
+    if not 1 <= args.seconds <= 60:
+        parser.error("--seconds must be between 1 and 60")
+    if args.source and not args.voice:
+        config.input.manifests = [args.source]
     if args.pytorch:
         config.model.backend = "fp8"
     check_gpu(args.check and config.model.backend == "fp8-tensorrt")
     root = Path(config.model.repo_path)
     # Catch bad paths before a large download. Once installed, inference
     # itself reads the manifest and decodes each input exactly once.
-    if args.check or missing_files(root, BASE_FILES | FP8_FILES):
+    if args.voice:
+        from sensenova_realita.voice import (
+            DEFAULT_IMAGE,
+            Microphone,
+            render_voice,
+            voice_batch,
+        )
+
+        mic = Microphone(args.device, args.seconds)
+        batch = voice_batch(config, args.source or DEFAULT_IMAGE, args.seconds)
+        print(
+            f"Microphone: {mic.name} | {args.seconds}s | Local MP4, delayed rendering"
+        )
+    elif args.check or missing_files(root, BASE_FILES | FP8_FILES):
         items = load_manifests(config.input.manifests)
         for item in items:
             build_batch(item, config.input)
@@ -146,6 +178,9 @@ def main():
     if args.check:
         return
     config.output_dir /= datetime.now().strftime("%Y%m%d-%H%M%S")
+    if args.voice:
+        render_voice(config, batch, mic, args.seconds)
+        return
     run(config)
     print(f"Videos saved in {config.output_dir.resolve()}")
 

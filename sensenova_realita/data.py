@@ -199,7 +199,12 @@ def _segments(value: dict[str, Any], item: ManifestItem) -> list[dict[str, Any]]
     return segments
 
 
-def build_batch(item: ManifestItem, config: InputConfig) -> dict[str, Any]:
+def build_batch(
+    item: ManifestItem,
+    config: InputConfig,
+    *,
+    driving_audio: torch.Tensor | None = None,
+) -> dict[str, Any]:
     value = item.value
     height, width = value.get("height"), value.get("width")
     if type(height) is not int or type(width) is not int:
@@ -223,13 +228,16 @@ def build_batch(item: ManifestItem, config: InputConfig) -> dict[str, Any]:
         for segment in segments
     ]
 
-    target_audio = None
+    if driving_audio is not None and task != H3Task.refa2v:
+        raise ValueError("driving audio requires RefA2V")
+    target_audio = driving_audio
     reference_audio = None
     if task == H3Task.refa2v:
-        target_audio = _load_audio(
-            _resolve_path(item, value.get("audio_path"), "audio_path"),
-            config.audio_sample_rate,
-        )
+        if target_audio is None:
+            target_audio = _load_audio(
+                _resolve_path(item, value.get("audio_path"), "audio_path"),
+                config.audio_sample_rate,
+            )
         target_frames = min(
             target_frames,
             _audio_target_frames(target_audio.shape[-1], config.audio_sample_rate),

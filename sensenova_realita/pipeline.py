@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import gc
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -498,7 +499,12 @@ class SenseNovaRealitaPipeline:
 
     @torch.no_grad()
     def generate(
-        self, prepared: PreparedInput, scheduler: RenoiseScheduler, seed: int
+        self,
+        prepared: PreparedInput,
+        scheduler: RenoiseScheduler,
+        seed: int,
+        *,
+        read_audio: Callable[[int], torch.Tensor] | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor] | None:
         """Generate jointly across ranks and return decoded media on rank 0."""
         plan = self._plan(prepared)
@@ -529,6 +535,8 @@ class SenseNovaRealitaPipeline:
         cache.finalize_condition()
 
         use_clean_audio = prepared.task == H3Task.refa2v
+        if read_audio is not None and (not use_clean_audio or RUNTIME.world_size != 1):
+            raise ValueError("microphone streaming requires single-GPU RefA2V")
         if use_clean_audio != bool(prepared.target_audio.numel()):
             raise ValueError("only RefA2V accepts target audio")
         audio_encoder = (
@@ -548,7 +556,9 @@ class SenseNovaRealitaPipeline:
                     self.vae.create_video_decoder(
                         prepared.geometry, prepared.num_frames
                     ),
-                    self.vae.create_audio_decoder(total_audio),
+                    self.vae.create_audio_decoder(total_audio)
+                    if read_audio is None
+                    else None,
                 )
             for chunk_index in tqdm(
                 range(plan.num_chunks), disable=not RUNTIME.is_main, desc="generating"
@@ -575,6 +585,12 @@ class SenseNovaRealitaPipeline:
                     right = noise.audio[:, right_slice]
                     audio_state = torch.cat((left, right), dim=1).to(self.device)
                 else:
+                    if read_audio is not None:
+                        hop = self.vae.audio_vae.hop_length
+                        begin, end = audio_slice.start * hop, audio_slice.stop * hop
+                        prepared.target_audio[..., begin:end].copy_(
+                            read_audio(end - begin)
+                        )
                     audio_state = audio_encoder.encode_until(audio_slice.stop)
                 state = H3State(video_state, audio_state)
 
@@ -631,16 +647,21 @@ class SenseNovaRealitaPipeline:
                     video_outputs.extend(
                         frames.cpu() for frames in video_decoder.push(state.video)
                     )
-                    audio_outputs.extend(
-                        audio.cpu() for _, audio in audio_decoder.push(state.audio)
-                    )
+                    if audio_decoder is not None:
+                        audio_outputs.extend(
+                            audio.cpu() for _, audio in audio_decoder.push(state.audio)
+                        )
 
             if output_decoders is None:
                 return None
             video_decoder, audio_decoder = output_decoders
             video_outputs.append(video_decoder.finish().cpu())
-            _, audio_tail = audio_decoder.finish()
-            audio_outputs.append(audio_tail.cpu())
+            if audio_decoder is None:
+                # Preserve the incoming voice without an audio VAE round trip.
+                audio_outputs.append(prepared.target_audio.transpose(0, 1).cpu())
+            else:
+                _, audio_tail = audio_decoder.finish()
+                audio_outputs.append(audio_tail.cpu())
             return (
                 torch.cat(video_outputs, dim=2),
                 torch.cat(audio_outputs, dim=-1),

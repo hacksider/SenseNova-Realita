@@ -1,6 +1,6 @@
 [project]
 name = "SenseNova-Realita"
-version = "1.1.0"
+version = "1.2.0"
 description = "SenseNova-Realita inference runtime built on MiniMax-H3"
 readme = "README.md"
 requires-python = "==3.11.13"
@@ -19,6 +19,7 @@ dependencies = [
   "pillow>=10,<13",
   "pydantic>=2.11.7,<3",
   "safetensors>=0.5,<1",
+  "sounddevice==0.5.6; sys_platform == 'win32'",
   "setuptools>=78.1.1",
   "torch==2.13.0",
   "torchaudio==2.11.0",
