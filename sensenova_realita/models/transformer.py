@@ -22,11 +22,16 @@ from sensenova_realita.models.kv_cache import KVCache
 
 try:
     import flash_attn_interface as FA3
-except (ImportError, OSError, RuntimeError) as error:
+except (ImportError, OSError, RuntimeError):
     FA3 = None
-    _FA3_IMPORT_ERROR = error
-else:
-    _FA3_IMPORT_ERROR = None
+
+
+def sdpa(query, key, value):
+    # Realita packs [batch, tokens, heads, dim]. The cache already selects
+    # the visible prefix, so this attention has no additional causal mask.
+    return F.scaled_dot_product_attention(
+        query.transpose(1, 2), key.transpose(1, 2), value.transpose(1, 2)
+    ).transpose(1, 2)
 
 
 @dataclass(frozen=True)
@@ -53,6 +58,7 @@ class StreamingAttentionProcessor:
     def __init__(self, *, sequence_parallel: bool = False, block_index=None):
         self.sequence_parallel = sequence_parallel
         self.block_index = block_index
+        self.attention = FA3.flash_attn_func if FA3 is not None else sdpa
 
     def __call__(
         self,
@@ -109,7 +115,7 @@ class StreamingAttentionProcessor:
             query, key, value = (
                 tensor.to(torch.bfloat16) for tensor in (query, key, value)
             )
-        output = FA3.flash_attn_func(query, key, value)  # type: ignore[union-attr]
+        output = self.attention(query, key, value)
         if padding:
             output = F.pad(output, (0, 0, 0, 0, 0, padding))
         if use_sp:
@@ -122,10 +128,6 @@ class CausalTransformer(DiffusersMiniMaxH3Transformer):
     # Diffusers reads the constructor signature to select config.json fields.
     @wraps(DiffusersMiniMaxH3Transformer.__init__)
     def __init__(self, *args, **kwargs) -> None:
-        if FA3 is None:
-            raise ImportError(
-                "MiniMax-H3 requires Hopper FlashAttention-3 (`flash_attn_interface`)"
-            ) from _FA3_IMPORT_ERROR
         super().__init__(*args, **kwargs)
         refiners = [block.attn for block in self.token_refiner.refiner_blocks]
         blocks = [block.attn for block in self.transformer_blocks]

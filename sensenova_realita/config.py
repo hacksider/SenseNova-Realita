@@ -13,6 +13,7 @@ class StrictModel(BaseModel):
 
 class ModelConfig(StrictModel):
     repo_path: str | Path
+    backend: Literal["distributed", "fp8", "fp8-tensorrt"] = "distributed"
     revision: str | None = Field(default=None, pattern=r"^[0-9a-fA-F]{40}$")
     dtype: Literal["bf16"] = "bf16"
 

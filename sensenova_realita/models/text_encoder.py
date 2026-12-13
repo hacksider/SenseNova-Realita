@@ -70,6 +70,7 @@ class PromptEncoder:
         device: torch.device,
         *,
         revision: str | None = None,
+        encoder: TextEncoderRoot | None = None,
     ):
         self.dtype = dtype
         self.device = device
@@ -80,13 +81,15 @@ class PromptEncoder:
         self.processor = Qwen3VLProcessor.from_pretrained(
             repo_path, subfolder="processor", revision=revision, tokenizer_type="qwen2"
         )
-        checkpoint = Qwen3VLForConditionalGeneration.from_pretrained(
-            repo_path,
-            subfolder="text_encoder",
-            torch_dtype=dtype,
-            revision=revision,
-        )
-        self.encoder = TextEncoderRoot(checkpoint.model)
+        if encoder is None:
+            checkpoint = Qwen3VLForConditionalGeneration.from_pretrained(
+                repo_path,
+                subfolder="text_encoder",
+                torch_dtype=dtype,
+                revision=revision,
+            )
+            encoder = TextEncoderRoot(checkpoint.model)
+        self.encoder = encoder
         self.encoder.requires_grad_(False).eval()
 
     @torch.no_grad()

@@ -1,0 +1,17 @@
+[
+  {
+    "sample_id": "astronaut",
+    "height": 320,
+    "width": 576,
+    "fps": 24,
+    "task": "Ref2VA",
+    "reference_image": ["13_ref2va/reference.jpg"],
+    "global_text": "subject_definitions:\n<Picture 1> shows <Subject 1>, an astronaut floating in space.\n\nsummary:\n[Shot 1] Static shot. The astronaut drifts gently in front of the bright disk and stars. Preserve the face, helmet, white suit, and diagonal composition.\n\noverall_soundscape:\nA calm English voice over a faint radio hiss.",
+    "segments": [
+      {
+        "end_frame": 21,
+        "motion_text": "[Shot 1] <Subject 1> looks toward the camera, blinks and says softly: <d>[English] Hello, Earth.</d>"
+      }
+    ]
+  }
+]

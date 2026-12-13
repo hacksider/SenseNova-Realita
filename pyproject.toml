@@ -1,6 +1,6 @@
 [project]
 name = "SenseNova-Realita"
-version = "1.0.0"
+version = "1.1.0"
 description = "SenseNova-Realita inference runtime built on MiniMax-H3"
 readme = "README.md"
 requires-python = "==3.11.13"

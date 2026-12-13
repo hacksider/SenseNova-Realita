@@ -124,7 +124,15 @@ https://github.com/user-attachments/assets/ecbaaa2d-ac74-427e-93cc-aa27262e8ebf
 
 ### 🚀 快速开始
 
-#### 🛠️ 安装
+#### Windows · 单张 RTX 5090（32 GB）· 运行时 1.1.0
+
+双击 [`run.bat`](run.bat) 即可运行 [`examples/local.json`](examples/local.json) 中的示例，生成 22 帧、576 × 320 的有声视频。每次运行都会将 MP4 保存至 `results/<日期>-<时间>/`。也可将自定义 JSON 清单拖到批处理文件上，媒体路径相对于清单文件解析。默认配置位于 [`configs/windows.yaml`](configs/windows.yaml)。
+
+请使用 64 位 Windows、兼容 CUDA 13.2 的 NVIDIA 驱动，以及 `uv` 或带 pip 的 Windows Python 启动器（`py`）。建议预留约 80 GB 的固态硬盘空间。首次启动会在 `.venv\windows` 中准备 Python 3.11.13、CUDA 13.2 版 PyTorch 2.13.0 和 TensorRT，并将约 67 GB 的 [LightX2V FP8 权重](https://huggingface.co/lightx2v/SenseNova-Realita-V1.0-FP8)和所需的[基础模型文件](https://huggingface.co/lightx2v/SenseNova-Realita-V1.0)下载至 `checkpoints\SenseNova-Realita-V1.0-FP8`。后续运行会复用这些文件。
+
+Windows 运行时逐层在 GPU 上还原权重以控制显存占用，生成视频可能需要数分钟。Transformer 对不超过 4096 个 token 的受支持序列使用 TensorRT 注意力，其他情况自动回退到 PyTorch。运行 `.\run.bat --check` 可在不下载权重的情况下测试环境和输入。运行 `.\run.bat --pytorch` 可跳过 TensorRT 安装并使用 PyTorch CUDA 注意力。
+
+#### 🛠️ Linux 安装
 
 <p align="justify">运行环境要求：Linux、Python 3.11.13、CUDA 12.6 工具包和 PyTorch 2.13.0。安装过程默认包含 FlashAttention-3。</p>
 
@@ -335,7 +343,7 @@ LightX2V 通过 FP8 量化、算子融合、中间结果复用和 GPU 间通信�
   author = {{OpenSenseNova}},
   title  = {{SenseNova-Realita}},
   year   = {2026},
-  note   = {Version 1.0.0},
+  note   = {Version 1.1.0},
   url    = {https://github.com/OpenSenseNova/SenseNova-Realita}
 }
 ```

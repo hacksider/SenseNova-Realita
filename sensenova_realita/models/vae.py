@@ -16,15 +16,24 @@ from sensenova_realita.packing import (
 
 class VAEHandler:
     def __init__(
-        self, repo_path: str, device: torch.device, *, revision: str | None = None
+        self,
+        repo_path: str,
+        device: torch.device,
+        *,
+        revision: str | None = None,
+        video_vae: AutoencoderKLMiniMaxH3 | None = None,
     ):
-        self.vae = AutoencoderKLMiniMaxH3.from_pretrained(
-            repo_path,
-            subfolder="vae",
-            torch_dtype=torch.float32,
-            revision=revision,
-            local_files_only=HF_HUB_OFFLINE,
-        ).to(device)
+        self.vae = (
+            video_vae
+            if video_vae is not None
+            else AutoencoderKLMiniMaxH3.from_pretrained(
+                repo_path,
+                subfolder="vae",
+                torch_dtype=torch.float32,
+                revision=revision,
+                local_files_only=HF_HUB_OFFLINE,
+            ).to(device)
+        )
         self.audio_vae = AutoencoderKLMiniMaxH3Audio.from_pretrained(
             repo_path,
             subfolder="audio_vae",

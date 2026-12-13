@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -11,7 +12,6 @@ import av
 import numpy as np
 import torch
 from PIL import Image
-from torchaudio.functional import resample
 
 from sensenova_realita.config import InputConfig
 from sensenova_realita.models.reference_image import prepare_reference_image
@@ -128,7 +128,11 @@ def build_segment_schedule(
 
 
 def _load_audio(path: Path, sample_rate: int) -> torch.Tensor:
-    converter = av.AudioResampler(format="fltp")
+    # Windows has no matching torchaudio wheel for cu132. Let PyAV's
+    # resampler handle both sample format and sample rate there.
+    converter = av.AudioResampler(
+        format="fltp", rate=sample_rate if sys.platform == "win32" else 0
+    )
     chunks = []
     with av.open(str(path)) as container:
         if not container.streams.audio:
@@ -143,6 +147,8 @@ def _load_audio(path: Path, sample_rate: int) -> torch.Tensor:
     if audio.numel() == 0 or not torch.isfinite(audio).all():
         raise ValueError(f"invalid audio: {path}")
     if converter.rate != sample_rate:
+        from torchaudio.functional import resample
+
         audio = resample(audio, converter.rate, sample_rate)
     return audio
 

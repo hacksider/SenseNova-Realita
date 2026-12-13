@@ -1,0 +1,8 @@
+model:
+  repo_path: ./checkpoints/SenseNova-Realita-V1.0-FP8
+  backend: fp8-tensorrt
+sp_size: 1
+input:
+  manifests:
+    - examples/local.json
+output_dir: results/

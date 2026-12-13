@@ -135,6 +135,15 @@ class SenseNovaRealitaPipeline:
         self.config = config
         self.device = RUNTIME.device
         self.dtype = torch.bfloat16
+        if config.model.backend != "distributed":
+            from sensenova_realita.models.fp8 import load_components
+
+            self.prompt_encoder, self.vae, self.transformer = load_components(
+                Path(repo_path or config.model.repo_path),
+                self.device,
+                tensorrt=config.model.backend == "fp8-tensorrt",
+            )
+            return
         source, revision = _model_source(
             config.model.repo_path if repo_path is None else repo_path,
             config.model.revision,

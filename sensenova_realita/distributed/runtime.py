@@ -33,9 +33,15 @@ class DistributedRuntime:
 RUNTIME = DistributedRuntime()
 
 
-def initialize(sp_size: int) -> DistributedRuntime:
+def initialize(sp_size: int, *, local: bool = False) -> DistributedRuntime:
     if not torch.cuda.is_available():
         raise RuntimeError("SenseNova-Realita inference requires CUDA")
+    if local:
+        if sp_size != 1 or int(os.environ.get("WORLD_SIZE", "1")) != 1:
+            raise ValueError("local FP8 inference requires one process and sp_size=1")
+        RUNTIME.device = torch.device("cuda", torch.cuda.current_device())
+        RUNTIME.initialized = True
+        return RUNTIME
     if not dist.is_initialized():
         dist.init_process_group("nccl")
     rank = dist.get_rank()

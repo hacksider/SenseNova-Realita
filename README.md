@@ -120,7 +120,24 @@ The figure shows how SenseNova-Realita generates video and audio one chunk at a 
 
 ### 🚀 Quick Start
 
-#### 🛠️ Installation
+#### Windows · One RTX 5090 (32 GB) · Runtime 1.1.0
+
+Double-click [`run.bat`](run.bat) to generate a short clip with sound. It uses [`examples/local.json`](examples/local.json) and saves a new MP4 under `results/<date>-<time>/` each run. Drop your own JSON manifest onto the batch file to use different inputs. Use the [manifest format below](#-input-manifest) and keep media paths relative to the JSON file.
+
+Use 64-bit Windows, an NVIDIA driver compatible with CUDA 13.2, and either `uv` or the Windows Python launcher (`py`) with pip. Allow about 80 GB of free SSD space. The first launch prepares Python 3.11.13 in `.venv\windows`, installs PyTorch 2.13.0 for CUDA 13.2, and downloads about 67 GB to `checkpoints\SenseNova-Realita-V1.0-FP8`. Later launches reuse those files. If setup is interrupted, run the batch file again.
+
+The Windows runtime streams the [LightX2V FP8 weights](https://huggingface.co/lightx2v/SenseNova-Realita-V1.0-FP8) and the required [base assets](https://huggingface.co/lightx2v/SenseNova-Realita-V1.0) through the native pipeline. It expands weights per layer on the GPU to limit VRAM use. Generation can take several minutes. TensorRT runs the transformer's attention for supported sequences up to 4,096 tokens. Longer sequences and unsupported engines fall back to PyTorch attention.
+
+| Command | Purpose |
+|---|---|
+| `.\run.bat` | Generate the 22-frame, 576 × 320 example with TensorRT enabled when available. |
+| `.\run.bat --check` | Test CUDA, TensorRT and inputs without fetching model weights or generating a video. |
+| `.\run.bat --pytorch` | Skip TensorRT setup and run with PyTorch CUDA attention. |
+| `.\run.bat "C:\clips\my input.json"` | Run a custom manifest. |
+
+Edit [`configs/windows.yaml`](configs/windows.yaml) to change the default manifest or output location. The Linux instructions below use a separate environment and checkpoint.
+
+#### 🛠️ Linux installation
 
 <p align="justify">The runtime requires Linux, Python 3.11.13, the CUDA 12.6 toolkit, and PyTorch 2.13.0. FlashAttention-3 is installed by default.</p>
 
@@ -329,7 +346,7 @@ If you use SenseNova-Realita in your research, please cite this software release
   author = {{OpenSenseNova}},
   title  = {{SenseNova-Realita}},
   year   = {2026},
-  note   = {Version 1.0.0},
+  note   = {Version 1.1.0},
   url    = {https://github.com/OpenSenseNova/SenseNova-Realita}
 }
 ```

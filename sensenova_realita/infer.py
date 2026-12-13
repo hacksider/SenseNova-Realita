@@ -81,7 +81,8 @@ def _save_result(
 
 
 def run(config: InferenceConfig) -> None:
-    runtime = initialize(config.sp_size)
+    local = config.model.backend != "distributed"
+    runtime = initialize(config.sp_size, local=local)
     logging.basicConfig(
         level=getattr(logging, config.log_level, logging.INFO),
         format=f"%(asctime)s | rank {runtime.rank} | %(levelname)s | %(message)s",
@@ -91,7 +92,8 @@ def run(config: InferenceConfig) -> None:
     if runtime.is_main:
         output_dir.mkdir(parents=True, exist_ok=True)
         LOGGER.info("loaded %d sample(s)", len(items))
-    dist.barrier(group=runtime.group)
+    if not local:
+        dist.barrier(group=runtime.group)
 
     pipeline = SenseNovaRealitaPipeline.from_pretrained(
         config.model.repo_path, config=config
@@ -102,7 +104,11 @@ def run(config: InferenceConfig) -> None:
     )
     for sample_index, item in enumerate(items):
         local_batch = build_batch(item, config.input) if runtime.is_main else None
-        batch = broadcast_batch(local_batch)
+        batch = local_batch if local else broadcast_batch(local_batch)
+        if local:
+            LOGGER.info(
+                "encoding prompts and reference media for %s", batch["video_name"][0]
+            )
         prepared = pipeline.preprocess(batch)
         sample_id = batch["video_name"][0]
         output_frames = _output_frame_count(
@@ -134,7 +140,8 @@ def run(config: InferenceConfig) -> None:
             LOGGER.info("saved %s", video_path)
             del video, audio
         del result
-        dist.barrier(group=runtime.group)
+        if not local:
+            dist.barrier(group=runtime.group)
         torch.cuda.empty_cache()
 
 
